@@ -1,0 +1,16 @@
+{
+  "rewrites": [
+    {
+      "source": "/safaris",
+      "destination": "/"
+    },
+    {
+      "source": "/safaris/:path*",
+      "destination": "/"
+    },
+    {
+      "source": "/gallery",
+      "destination": "/"
+    }
+  ]
+}
