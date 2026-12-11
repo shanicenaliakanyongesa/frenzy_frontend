@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { createPortal } from 'react-dom'
 import {
   getDestinations,
   getSafari,
@@ -11,6 +12,7 @@ import {
   type SafariCard as Trip,
   type SafariCategory,
 } from './api'
+import LanguageSelector from './LanguageSelector'
 
 const media = 'https://www.frenzyadventures.com/wp-content/uploads'
 const whatsappMessage = "Hello Frenzy Adventures, I'd love to plan a Kenya safari."
@@ -131,6 +133,164 @@ function ArrowIcon({ diagonal = false }: { diagonal?: boolean }) {
   )
 }
 
+type SocialPlatform = 'facebook' | 'x' | 'instagram' | 'tripadvisor' | 'youtube'
+
+const announcementSocialLinks: Array<{ label: string; href: string; platform: SocialPlatform }> = [
+  { label: 'Facebook', href: 'https://www.facebook.com/', platform: 'facebook' },
+  { label: 'X', href: 'https://x.com/', platform: 'x' },
+  { label: 'Instagram', href: 'https://www.instagram.com/', platform: 'instagram' },
+  { label: 'Tripadvisor', href: 'https://www.tripadvisor.com/', platform: 'tripadvisor' },
+  { label: 'YouTube', href: 'https://www.youtube.com/', platform: 'youtube' },
+]
+
+function SocialIcon({ platform }: { platform: SocialPlatform | 'whatsapp' }) {
+  const commonProps = {
+    'aria-hidden': true as const,
+    viewBox: '0 0 24 24',
+    fill: 'currentColor',
+  }
+
+  switch (platform) {
+    case 'facebook':
+      return <svg {...commonProps}><path d="M24 12.073C24 5.405 18.627 0 12 0S0 5.405 0 12.073C0 18.1 4.388 23.093 10.125 24v-8.437H7.078v-3.49h3.047V9.412c0-3.022 1.792-4.69 4.533-4.69 1.312 0 2.686.236 2.686.236v2.953h-1.513c-1.49 0-1.956.93-1.956 1.885v2.276h3.328l-.532 3.49h-2.796V24C19.612 23.093 24 18.1 24 12.073Z" /></svg>
+    case 'x':
+      return <svg {...commonProps}><path d="M18.9 2H22l-6.78 7.75L23.2 22h-6.25l-4.9-7.4L5.57 22H2.44l7.25-8.29L1.8 2h6.4l4.43 6.77L18.9 2Zm-1.1 17.9h1.73L7.28 4H5.42L17.8 19.9Z" /></svg>
+    case 'instagram':
+      return <svg {...commonProps}><path d="M7.1 2h9.8A5.1 5.1 0 0 1 22 7.1v9.8a5.1 5.1 0 0 1-5.1 5.1H7.1A5.1 5.1 0 0 1 2 16.9V7.1A5.1 5.1 0 0 1 7.1 2Zm0 2A3.1 3.1 0 0 0 4 7.1v9.8A3.1 3.1 0 0 0 7.1 20h9.8a3.1 3.1 0 0 0 3.1-3.1V7.1A3.1 3.1 0 0 0 16.9 4H7.1Zm10.4 1.5a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4ZM12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z" /></svg>
+    case 'tripadvisor':
+      return <svg {...commonProps}><path d="M12 5.2c-2.6-1.8-6.1-2.2-9.4-1.4l-1.8.5 1.3 1.5c1 1.1 1.4 2.2 1.3 3.4-.1 1.1.1 2.2.6 3.2a5.3 5.3 0 0 0 9.5.2 5.3 5.3 0 0 0 9.5-.2c.5-1 .7-2.1.6-3.2-.1-1.2.3-2.3 1.3-3.4l1.3-1.5-1.8-.5c-3.3-.8-6.8-.4-9.4 1.4H12Zm-4.7 8.9a2.8 2.8 0 1 1 0-5.6 2.8 2.8 0 0 1 0 5.6Zm9.4 0a2.8 2.8 0 1 1 0-5.6 2.8 2.8 0 0 1 0 5.6ZM7.3 10a1.3 1.3 0 1 0 0 2.6A1.3 1.3 0 0 0 7.3 10Zm9.4 0a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6Z" /></svg>
+    case 'youtube':
+      return <svg {...commonProps}><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8ZM9.6 15.6V8.4l6.3 3.6-6.3 3.6Z" /></svg>
+    case 'whatsapp':
+      return <svg {...commonProps}><path d="M20.2 11.7a8.2 8.2 0 0 1-12.1 7.2L3 20l1.2-4.9a8.2 8.2 0 1 1 16-3.4ZM8.2 7.8c.2-.4.4-.4.7-.4h.4c.2 0 .4.1.5.4l.7 1.6c.1.3.1.5-.1.7l-.5.6c-.2.2-.2.4 0 .7.5.9 1.3 1.7 2.2 2.2.3.2.5.2.7 0l.6-.7c.2-.2.4-.3.7-.2l1.5.7c.3.1.4.3.4.5 0 .3-.2 1.2-.8 1.6-.6.5-1.3.7-2 .5-1.2-.3-2.7-1-4-2.3-1.1-1.1-2-2.5-2.3-3.5-.3-.8 0-1.6.4-2.1Z" /></svg>
+  }
+}
+
+const reviewSources = [
+  {
+    name: 'Tripadvisor',
+    href: 'https://www.tripadvisor.com/Attraction_Review-g294210-d19109751-Reviews-FRENZY_ADVENTURES_LIMITED-Mombasa_Coast_Province.html',
+    reviewCount: 'No reviews listed',
+    summary: 'No public reviews or rating are currently listed for Frenzy Adventures Limited.',
+    platform: 'tripadvisor',
+  },
+  {
+    name: 'Trustpilot',
+    href: 'https://www.trustpilot.com/review/frenzyadventures.com',
+    rating: '4.5',
+    stars: '★★★★½',
+    reviewCount: '7 reviews',
+    summary: 'Customers mention memorable wildlife sightings and praise their driver’s experience.',
+    platform: 'trustpilot',
+  },
+  {
+    name: 'SafariBookings',
+    href: 'https://www.safaribookings.com/reviews/p5085',
+    rating: '5.0',
+    stars: '★★★★★',
+    reviewCount: '1 review',
+    summary: 'The reviewer highlights timely communication, a knowledgeable guide, and a memorable family safari.',
+    platform: 'safaribookings',
+  },
+]
+
+function ReviewHighlights() {
+  const cardsRef = useRef<HTMLDivElement>(null)
+
+  function scrollCards(direction: number) {
+    const cards = cardsRef.current
+    if (cards) cards.scrollBy({ left: direction * cards.clientWidth * 0.8, behavior: 'smooth' })
+  }
+
+  return (
+    <section className="review-highlights" aria-labelledby="review-highlights-title">
+      <div className="page-width">
+        <div className="review-highlights-heading">
+          <div>
+            <p className="review-highlights-eyebrow">From the people who travelled with us</p>
+            <h2 id="review-highlights-title">Guest reviews &amp; contact</h2>
+          </div>
+          <div className="review-scroll-controls" aria-label="Review card controls">
+            <button type="button" aria-label="Scroll reviews left" onClick={() => scrollCards(-1)}>‹</button>
+            <button type="button" aria-label="Scroll reviews right" onClick={() => scrollCards(1)}>›</button>
+          </div>
+        </div>
+        <div className="review-cards" ref={cardsRef} tabIndex={0} aria-label="Scrollable review summaries and contact information">
+          {reviewSources.map((source) => (
+            <article className={`review-card review-card-${source.platform}`} key={source.name}>
+              <div className="review-card-brand">
+                {source.platform === 'tripadvisor' && (
+                  <img
+                    src="https://static.tacdn.com/img2/brand_refresh/Tripadvisor_lockup_horizontal_secondary_registered.svg"
+                    alt="Tripadvisor"
+                  />
+                )}
+                {source.platform === 'trustpilot' && (
+                  <img src={`${media}/2025/11/trustpilot.png`} alt="Trustpilot" />
+                )}
+                {source.platform === 'safaribookings' && (
+                  <strong className="review-safaribookings-logo">Safari<span>Bookings</span></strong>
+                )}
+              </div>
+              <p className="review-card-score">
+                {source.rating ? (
+                  <>
+                    <strong>{source.rating}</strong><span> / 5 · {source.reviewCount}</span>
+                  </>
+                ) : (
+                  <strong>{source.reviewCount}</strong>
+                )}
+              </p>
+              {source.stars && <p className="review-card-stars" aria-label={`${source.rating} out of 5 stars`}>{source.stars}</p>}
+              <p className="review-card-summary">{source.summary}</p>
+              <a href={source.href} target="_blank" rel="noreferrer">
+                Read reviews <ArrowIcon diagonal />
+              </a>
+            </article>
+          ))}
+          <article className="review-card review-contact-card">
+            <img
+              className="review-contact-logo"
+              src="https://www.frenzyadventures.com/wp-content/uploads/2025/11/frenzy-brand-logo.jpg"
+              alt="Frenzy Adventures"
+            />
+            <h3>Contact information</h3>
+            <address>NSSF Building, 8th Floor, Room 24, Mombasa, Kenya · P.O. Box 80994 (80100)</address>
+            <a href="mailto:bookings@frenzyadventures.com">bookings@frenzyadventures.com</a>
+            <a href="tel:+254702317885">+254 702 317 885</a>
+          </article>
+        </div>
+        <p className="review-source-note">Ratings and summaries are from public listings. Visit each source for the latest reviews.</p>
+      </div>
+    </section>
+  )
+}
+
+function AnnouncementBar() {
+  return (
+    <>
+      <div className="announcement">
+        <div className="announcement-copy">
+          <span className="announcement-dot" />
+          <span>Locally rooted. Wildly unforgettable.</span>
+          <a href="/#about">Meet your Kenya safari team <ArrowIcon /></a>
+        </div>
+        <nav className="announcement-socials" aria-label="Social media">
+          {announcementSocialLinks.map((social) => (
+            <a key={social.label} href={social.href} aria-label={social.label} title={social.label} target="_blank" rel="noreferrer">
+              <SocialIcon platform={social.platform} />
+            </a>
+          ))}
+          <a className="announcement-whatsapp" href={whatsapp} aria-label="WhatsApp +254 702 317 885" title="WhatsApp +254 702 317 885" target="_blank" rel="noreferrer">
+            <SocialIcon platform="whatsapp" />
+            <span>+254 702 317 885</span>
+          </a>
+        </nav>
+      </div>
+    </>
+  )
+}
+
 function Brand({ light = false, homeHref = '#home' }: { light?: boolean; homeHref?: string }) {
   return (
     <a className={`brand${light ? ' brand-light' : ''}`} href={homeHref} aria-label="Frenzy Adventures home">
@@ -180,7 +340,7 @@ function Footer({
         </div>
         <nav className="footer-column" aria-label="Quick links">
           <p className="footer-label">Quick links</p>
-          <a href="/#about">About us</a>
+          <a href="/about">About us</a>
           <a href="/#destinations">Destinations</a>
           <a href="/safaris">Tour packages</a>
           <a href="/gallery">Gallery</a>
@@ -227,12 +387,289 @@ function Footer({
   )
 }
 
+const emptyInquiryPreferences = {
+  park: '',
+  animals: '',
+  accommodation: '',
+  vehicle: '',
+  budget: '',
+  passengers: '',
+  days: '',
+}
+
+function InquiryButton({ onOpen }: { onOpen?: () => void }) {
+  const [isOpen, setIsOpen] = useState(false)
+  const [preferences, setPreferences] = useState(emptyInquiryPreferences)
+  const [contact, setContact] = useState({ name: '', email: '', phone: '' })
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [feedback, setFeedback] = useState<{ type: 'success' | 'warning' | 'error'; message: string } | null>(null)
+  const dialogRef = useRef<HTMLDialogElement>(null)
+
+  useEffect(() => {
+    const dialog = dialogRef.current
+    if (!dialog) return
+    if (isOpen && !dialog.open) dialog.showModal()
+    if (!isOpen && dialog.open) dialog.close()
+  }, [isOpen])
+
+  function updatePreference(field: keyof typeof preferences, value: string) {
+    setPreferences((current) => ({ ...current, [field]: value }))
+  }
+
+  function updateContact(field: keyof typeof contact, value: string) {
+    setContact((current) => ({ ...current, [field]: value }))
+  }
+
+  const inquiryMessage = [
+    "Hello Frenzy Adventures, I'd like to plan a safari.",
+    `Parks: ${preferences.park || 'Not sure yet'}`,
+    `Animals: ${preferences.animals || 'No preference'}`,
+    `Accommodation: ${preferences.accommodation || 'No preference'}`,
+    `Safari vehicle: ${preferences.vehicle || 'No preference'}`,
+    `Budget: ${preferences.budget ? `${preferences.budget} USD` : 'Not specified'}`,
+    `Travelers: ${preferences.passengers || 'Not specified'}`,
+    `Duration: ${preferences.days || 'Not specified'}`,
+  ].join('\n')
+
+  async function handleInquirySubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!contact.email.trim() && !contact.phone.trim()) {
+      setFeedback({ type: 'error', message: 'Please provide an email address or phone number so our team can reach you.' })
+      return
+    }
+
+    setIsSubmitting(true)
+    setFeedback(null)
+    try {
+      const response = await submitSafariInquiry({
+        name: contact.name.trim(),
+        email: contact.email.trim() || undefined,
+        phone: contact.phone.trim() || undefined,
+        adults: Number(preferences.passengers) || 1,
+        children: 0,
+        message: inquiryMessage,
+        consentToContact: true,
+      })
+      setContact({ name: '', email: '', phone: '' })
+      setPreferences({ ...emptyInquiryPreferences })
+      setFeedback(response.data.notificationSent
+        ? { type: 'success', message: 'Your inquiry has been saved and emailed to our team. We will be in touch soon.' }
+        : { type: 'warning', message: 'Your inquiry has been saved, but the notification email could not be sent. Please contact us directly if you need a quick response.' })
+    } catch (error: unknown) {
+      setFeedback({ type: 'error', message: getErrorMessage(error) })
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  return (
+    <>
+      <button
+        className="nav-cta"
+        type="button"
+        onClick={() => {
+          onOpen?.()
+          setIsOpen(true)
+        }}
+      >
+        Inquire <ArrowIcon />
+      </button>
+      {createPortal(
+        <dialog
+          className="inquiry-dialog"
+          ref={dialogRef}
+          aria-labelledby="inquiry-title"
+          onClose={() => setIsOpen(false)}
+          onClick={(event) => {
+            if (event.target === dialogRef.current) dialogRef.current?.close()
+          }}
+        >
+          <button
+            className="inquiry-close"
+            type="button"
+            aria-label="Close inquiry form"
+            onClick={() => dialogRef.current?.close()}
+          >
+            ×
+          </button>
+          <header className="inquiry-heading">
+            <h2 id="inquiry-title">Get The Best Deal For The Best Travel Experience</h2>
+            <p>Make your inquiry and start your travel with Frenzy!</p>
+          </header>
+          <form className="inquiry-form" onSubmit={handleInquirySubmit}>
+            <div className="inquiry-fields">
+              <div className="inquiry-field">
+                <label htmlFor="inquiry-name">Your name *</label>
+                <input
+                  id="inquiry-name"
+                  type="text"
+                  autoComplete="name"
+                  required
+                  minLength={2}
+                  maxLength={100}
+                  value={contact.name}
+                  onChange={(event) => updateContact('name', event.currentTarget.value)}
+                />
+              </div>
+              <div className="inquiry-field">
+                <label htmlFor="inquiry-email">Email address</label>
+                <input
+                  id="inquiry-email"
+                  type="email"
+                  autoComplete="email"
+                  maxLength={254}
+                  value={contact.email}
+                  onChange={(event) => updateContact('email', event.currentTarget.value)}
+                />
+              </div>
+              <div className="inquiry-field">
+                <label htmlFor="inquiry-phone">Phone number</label>
+                <input
+                  id="inquiry-phone"
+                  type="tel"
+                  autoComplete="tel"
+                  minLength={7}
+                  maxLength={32}
+                  value={contact.phone}
+                  onChange={(event) => updateContact('phone', event.currentTarget.value)}
+                />
+              </div>
+              <div className="inquiry-field">
+                <label htmlFor="inquiry-park">Which parks would you like to visit in Kenya?</label>
+                <select
+                  id="inquiry-park"
+                  value={preferences.park}
+                  onChange={(event) => updatePreference('park', event.currentTarget.value)}
+                >
+                  <option value="">Select a park</option>
+                  {footerDestinations.map((destination) => (
+                    <option key={destination.label} value={destination.label}>{destination.label}</option>
+                  ))}
+                  <option value="Not sure yet">Not sure yet</option>
+                </select>
+              </div>
+              <div className="inquiry-field">
+                <label htmlFor="inquiry-animals">Which animals would you like to see?</label>
+                <input
+                  id="inquiry-animals"
+                  type="text"
+                  list="inquiry-animal-options"
+                  placeholder="Enter animals or interests"
+                  maxLength={200}
+                  value={preferences.animals}
+                  onChange={(event) => updatePreference('animals', event.currentTarget.value)}
+                />
+                <datalist id="inquiry-animal-options">
+                  <option value="The Big Five" />
+                  <option value="Elephants" />
+                  <option value="Lions" />
+                  <option value="Giraffes" />
+                  <option value="Zebras" />
+                  <option value="Cheetahs" />
+                </datalist>
+              </div>
+              <div className="inquiry-field">
+                <label htmlFor="inquiry-accommodation">What type of accommodation would you like?</label>
+                <select
+                  id="inquiry-accommodation"
+                  value={preferences.accommodation}
+                  onChange={(event) => updatePreference('accommodation', event.currentTarget.value)}
+                >
+                  <option value="">Choose accommodation</option>
+                  <option>Budget camping</option>
+                  <option>Mid-range lodge or camp</option>
+                  <option>Luxury lodge or camp</option>
+                  <option>Beach stay</option>
+                  <option>No preference</option>
+                </select>
+              </div>
+              <div className="inquiry-field">
+                <label htmlFor="inquiry-vehicle">What type of safari vehicle would you prefer?</label>
+                <select
+                  id="inquiry-vehicle"
+                  value={preferences.vehicle}
+                  onChange={(event) => updatePreference('vehicle', event.currentTarget.value)}
+                >
+                  <option value="">Choose a vehicle</option>
+                  <option>4x4 Land Cruiser</option>
+                  <option>Safari minivan</option>
+                  <option>Private safari vehicle</option>
+                  <option>No preference</option>
+                </select>
+              </div>
+              <div className="inquiry-field">
+                <label htmlFor="inquiry-budget">What is your budget?</label>
+                <input
+                  id="inquiry-budget"
+                  type="number"
+                  min="0"
+                  step="100"
+                  placeholder="Enter budget (USD)"
+                  value={preferences.budget}
+                  onChange={(event) => updatePreference('budget', event.currentTarget.value)}
+                />
+              </div>
+              <div className="inquiry-field">
+                <label htmlFor="inquiry-passengers">How many travelers?</label>
+                <select
+                  id="inquiry-passengers"
+                  value={preferences.passengers}
+                  onChange={(event) => updatePreference('passengers', event.currentTarget.value)}
+                >
+                  <option value="">Select</option>
+                  {Array.from({ length: 20 }, (_, index) => index + 1).map((count) => (
+                    <option key={count} value={count}>{count}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="inquiry-field">
+                <label htmlFor="inquiry-days">How many days?</label>
+                <select
+                  id="inquiry-days"
+                  value={preferences.days}
+                  onChange={(event) => updatePreference('days', event.currentTarget.value)}
+                >
+                  <option value="">Select</option>
+                  <option>1–2 days</option>
+                  <option>3–5 days</option>
+                  <option>6–8 days</option>
+                  <option>9–12 days</option>
+                  <option>13+ days</option>
+                </select>
+              </div>
+            </div>
+            <label className="inquiry-consent">
+              <input type="checkbox" required />
+              <span>I agree to be contacted about this safari inquiry. *</span>
+            </label>
+            {feedback && (
+              <p className={`inquiry-feedback inquiry-feedback-${feedback.type}`} role="status">
+                {feedback.message}
+              </p>
+            )}
+            <button className="inquiry-submit" type="submit" disabled={isSubmitting || feedback?.type === 'success' || feedback?.type === 'warning'}>
+              {isSubmitting ? 'Sending…' : feedback?.type === 'success' || feedback?.type === 'warning' ? 'Inquiry received' : 'Inquire Now'}
+            </button>
+          </form>
+        </dialog>,
+        document.body,
+      )}
+    </>
+  )
+}
+
 const safariCategoryLinks: Array<{ label: string; category: SafariCategory }> = [
   { label: 'Road safaris', category: 'Road safari' },
   { label: 'Air safari', category: 'Air safari' },
   { label: 'Safari & beach', category: 'Safari & beach' },
   { label: 'Beach stays', category: 'Beach stay' },
 ]
+
+const safariDurationOptions = [
+  { value: '1-3', label: '1–3 days', min: 1, max: 3 },
+  { value: '4-7', label: '4–7 days', min: 4, max: 7 },
+  { value: '8+', label: '8+ days', min: 8, max: undefined },
+] as const
 
 function safariFilterHref(filters: { category?: SafariCategory } = {}) {
   const params = new URLSearchParams()
@@ -291,7 +728,7 @@ function SafariNavigationMenu({ menuOpen, onNavigate }: { menuOpen: boolean; onN
         onClick={() => setIsOpen((open) => !open)}
         ref={triggerRef}
       >
-        Safari packages
+        Safari Experiences
         <svg className="nav-chevron" viewBox="0 0 12 12" fill="none" aria-hidden="true">
           <path d="m2.5 4.5 3.5 3 3.5-3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
@@ -319,14 +756,65 @@ function SafariNavigationMenu({ menuOpen, onNavigate }: { menuOpen: boolean; onN
   )
 }
 
+function AboutSection() {
+  return (
+    <section className="about-section" id="about">
+      <div className="about-content">
+        <p className="eyebrow"><span className="eyebrow-line" /> About Frenzy Adventures</p>
+        <h2>What we do</h2>
+        <p className="about-copy">We provide a complete range of ready-made and tailor-made solutions to all travel market segments including individual travel, business travel, and family holidays.</p>
+        <p className="about-copy">The team comprises highly skilled and dynamic staff with vast experience in tourism, for both domestic and international tourists, we understand the business from the ground up, and that guarantees quality service at all levels during the guest&apos;s cycle. We specialize in a la carte safaris and beach packages.</p>
+        <div className="about-principles">
+          <article className="about-principle">
+            <h3>Vision</h3>
+            <p>To become the leading tour company in East Africa, recognised for outstanding service delivery, quality, value, and memorable experiences.</p>
+          </article>
+          <article className="about-principle">
+            <h3>Mission</h3>
+            <p>To serve every client with a passion that creates lifelong memories through professional, personalised travel services at competitive prices and with outstanding value.</p>
+          </article>
+          <article className="about-principle">
+            <h3>Customer Oriented</h3>
+            <p>We are dedicated to delivering personalised, safe, and unforgettable experiences. Customer satisfaction is our priority, and we strive to exceed expectations with friendly, professional service. Your adventure is our passion.</p>
+          </article>
+          <article className="about-principle">
+            <h3>Core Values</h3>
+            <p>Integrity <span aria-hidden="true">•</span> Personalisation <span aria-hidden="true">•</span> Quality <span aria-hidden="true">•</span> Value for money <span aria-hidden="true">•</span> Sustainable tourism</p>
+          </article>
+        </div>
+        <div className="about-signoff">
+          <span className="signoff-mark">✳</span>
+          <span><strong>Explore. Experience. Remember.</strong><small>That’s the Frenzy way.</small></span>
+        </div>
+        <a className="text-link about-link" href="/safaris">Explore our safari packages <ArrowIcon /></a>
+      </div>
+      <div className="about-visual">
+        <div className="about-image-wrap">
+          <img src={`${media}/2025/12/girraffe.jpg`} alt="A giraffe standing tall in Kenya's open savannah" loading="lazy" />
+          <div className="about-image-note"><span>01</span> Explore Kenya with us</div>
+        </div>
+        <div className="about-image-secondary">
+          <img src={`${media}/2025/12/masaai-mara.jpg`} alt="Wildlife and open plains in the Maasai Mara" loading="lazy" />
+        </div>
+        <div className="about-stat-card">
+          <strong>2.5K+</strong>
+          <span>Successful tours</span>
+        </div>
+      </div>
+    </section>
+  )
+}
+
 function HomePage() {
   const [menuOpen, setMenuOpen] = useState(false)
+  const [query, setQuery] = useState('')
   const [destination, setDestination] = useState('Any destination')
   const [style, setStyle] = useState<SafariCategory | 'All experiences'>('All experiences')
-  const [month, setMonth] = useState('')
+  const [duration, setDuration] = useState('')
   const [searched, setSearched] = useState(false)
   const [trips, setTrips] = useState<Trip[]>([])
   const [destinations, setDestinations] = useState<DestinationCard[]>([])
+  const [safariDestinations, setSafariDestinations] = useState<string[]>([])
   const [totalTrips, setTotalTrips] = useState(0)
   const [loading, setLoading] = useState(true)
   const [apiError, setApiError] = useState('')
@@ -394,9 +882,14 @@ function HomePage() {
     const controller = new AbortController()
     const requestId = ++requestVersion.current
 
-    Promise.all([getSafaris({ limit: 6 }, controller.signal), getDestinations(controller.signal)])
-      .then(([safaris, places]) => {
+    Promise.all([
+      getSafaris({ limit: 6 }, controller.signal),
+      getDestinations(controller.signal),
+      getSafariFilters(controller.signal),
+    ])
+      .then(([safaris, places, filters]) => {
         setDestinations(places)
+        setSafariDestinations(filters.data.destinations)
         if (requestId === requestVersion.current) {
           setTrips(safaris.items)
           setTotalTrips(safaris.total)
@@ -420,9 +913,15 @@ function HomePage() {
     const requestId = ++requestVersion.current
 
     try {
+      const durationFilter = safariDurationOptions.find((option) => option.value === duration)
       const safaris = await getSafaris({
+        ...(query.trim() ? { q: query.trim() } : {}),
         ...(destination === 'Any destination' ? {} : { destination }),
         ...(style === 'All experiences' ? {} : { category: style }),
+        ...(durationFilter ? {
+          durationMin: durationFilter.min,
+          ...(durationFilter.max ? { durationMax: durationFilter.max } : {}),
+        } : {}),
         limit: 6,
       })
       if (requestId === requestVersion.current) {
@@ -455,11 +954,7 @@ function HomePage() {
 
   return (
     <>
-      <div className="announcement">
-        <span className="announcement-dot" />
-        <span>Locally rooted. Wildly unforgettable.</span>
-        <a href="#about">Meet your Kenya safari team <ArrowIcon /></a>
-      </div>
+      <AnnouncementBar />
 
       <header className="site-header">
         <div className="header-inner">
@@ -476,13 +971,12 @@ function HomePage() {
           </button>
           <nav className={menuOpen ? 'main-nav nav-open' : 'main-nav'} aria-label="Main navigation">
             <SafariNavigationMenu menuOpen={menuOpen} onNavigate={closeMenu} />
-            <a href="#destinations" onClick={closeMenu}>Destinations</a>
-            <a href="/gallery" onClick={closeMenu}>Gallery</a>
-            <a href="#about" onClick={closeMenu}>Our story</a>
+            <a href="#destinations" onClick={closeMenu}>Parks</a>
+            <a href="/about" onClick={closeMenu}>About Us</a>
             <a href="#contact" onClick={closeMenu}>Contact</a>
-            <a className="nav-cta" href={whatsapp} target="_blank" rel="noreferrer">
-              Plan your safari <ArrowIcon />
-            </a>
+            <a href="/gallery" onClick={closeMenu}>Gallery</a>
+            <LanguageSelector />
+            <InquiryButton onOpen={closeMenu} />
           </nav>
         </div>
       </header>
@@ -532,7 +1026,7 @@ function HomePage() {
             </div>
           </div>
           <div className="hero-side-note">MADE FOR THE MOMENTS THAT STAY</div>
-          <a className="scroll-cue" href="#trips" aria-label="Scroll to safari packages"><span /> Scroll to explore</a>
+          <a className="scroll-cue" href="#trips" aria-label="Scroll to safari experiences"><span /> Scroll to explore</a>
           <div className="hero-carousel-controls">
             <button type="button" className="hero-carousel-button hero-carousel-arrow" aria-label="Previous featured experience" onClick={() => changeHeroSlide(-1)}>
               <ArrowIcon />
@@ -572,26 +1066,37 @@ function HomePage() {
         <section className="search-wrap page-width" aria-label="Find a safari">
           <form className="search-panel" onSubmit={handleSearch}>
             <label className="search-field">
+              <span className="field-icon field-compass" aria-hidden="true">⌕</span>
+              <span className="field-copy">
+                <span className="field-label">Search by word</span>
+                <input
+                  type="search"
+                  placeholder="Try Maasai Mara or wildlife"
+                  aria-label="Search safaris by word"
+                  maxLength={100}
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                />
+              </span>
+            </label>
+            <label className="search-field">
               <span className="field-icon field-pin" aria-hidden="true">⌖</span>
               <span className="field-copy">
                 <span className="field-label">Where to?</span>
                 <select value={destination} onChange={(event) => setDestination(event.target.value)} aria-label="Choose a destination">
                   <option>Any destination</option>
-                  <option>Maasai Mara</option>
-                  <option>Tsavo</option>
-                  <option>Amboseli</option>
-                  <option>Kenya coast</option>
+                  {safariDestinations.map((place) => <option key={place}>{place}</option>)}
                 </select>
               </span>
             </label>
             <label className="search-field">
               <span className="field-icon field-compass" aria-hidden="true">✳</span>
               <span className="field-copy">
-                <span className="field-label">Your kind of trip</span>
+                <span className="field-label">Experience</span>
                 <select
                   value={style}
                   onChange={(event) => setStyle(event.target.value as SafariCategory | 'All experiences')}
-                  aria-label="Choose a trip style"
+                  aria-label="Choose an experience"
                 >
                   <option>All experiences</option>
                   <option>Road safari</option>
@@ -601,11 +1106,20 @@ function HomePage() {
                 </select>
               </span>
             </label>
-            <label className="search-field search-date">
-              <span className="field-icon field-calendar" aria-hidden="true">▦</span>
+            <label className="search-field">
+              <span className="field-icon field-duration" aria-hidden="true">◷</span>
               <span className="field-copy">
-                <span className="field-label">When are you going?</span>
-                <input aria-label="Choose a travel month" type="month" value={month} onChange={(event) => setMonth(event.target.value)} />
+                <span className="field-label">Safari duration</span>
+                <select
+                  value={duration}
+                  onChange={(event) => setDuration(event.target.value)}
+                  aria-label="Filter by safari duration"
+                >
+                  <option value="">Any duration</option>
+                  {safariDurationOptions.map((option) => (
+                    <option key={option.value} value={option.value}>{option.label}</option>
+                  ))}
+                </select>
               </span>
             </label>
             <button className="button search-button" type="submit"><span>Explore trips</span><ArrowIcon /></button>
@@ -613,7 +1127,7 @@ function HomePage() {
           {searched && !loading && !apiError && (
             <p className="search-feedback" role="status">
               {totalTrips
-                ? `${totalTrips} ${totalTrips === 1 ? 'journey' : 'journeys'} to explore${month ? ` — ${new Date(`${month}-01`).toLocaleDateString('en', { month: 'long', year: 'numeric' })} selected.` : '.'}`
+                ? `${totalTrips} ${totalTrips === 1 ? 'journey' : 'journeys'} to explore.`
                 : 'No exact matches yet. Try another destination or ask us to tailor a journey.'}
             </p>
           )}
@@ -685,7 +1199,7 @@ function HomePage() {
             <div className="section-heading destination-heading">
               <div>
                 <p className="eyebrow"><span className="eyebrow-line" /> A country of many worlds</p>
-                <h2>Everywhere has<br />a <em>story.</em></h2>
+                <h2>Top Parks<br /> You <em>Can Visit.</em></h2>
               </div>
               <div className="destination-intro">
                 <p>From the red earth of Tsavo to the great sweep of the Mara, Kenya is full of places that stay with you. Start dreaming.</p>
@@ -816,49 +1330,7 @@ function HomePage() {
           </div>
         </section>
 
-        <section className="about-section" id="about">
-          <div className="about-content">
-            <p className="eyebrow"><span className="eyebrow-line" /> About Frenzy Adventures</p>
-            <h2>Who We Are</h2>
-            <p className="about-copy">Frenzy Adventures Limited is a Kenya-based tour and travel operator, fully registered under Kenyan law, specialising in East African travel experiences. We offer hotel accommodation, sightseeing, budget and luxury safari packages, region-wide excursions, and tailor-made travel solutions.</p>
-            <div className="about-principles">
-              <article className="about-principle">
-                <h3>Vision</h3>
-                <p>To become the leading tour company in East Africa, recognised for outstanding service delivery, quality, value, and memorable experiences.</p>
-              </article>
-              <article className="about-principle">
-                <h3>Mission</h3>
-                <p>To serve every client with a passion that creates lifelong memories through professional, personalised travel services at competitive prices and with outstanding value.</p>
-              </article>
-              <article className="about-principle">
-                <h3>Customer Oriented</h3>
-                <p>We are dedicated to delivering personalised, safe, and unforgettable experiences. Customer satisfaction is our priority, and we strive to exceed expectations with friendly, professional service. Your adventure is our passion.</p>
-              </article>
-              <article className="about-principle">
-                <h3>Core Values</h3>
-                <p>Integrity <span aria-hidden="true">•</span> Personalisation <span aria-hidden="true">•</span> Quality <span aria-hidden="true">•</span> Value for money <span aria-hidden="true">•</span> Sustainable tourism</p>
-              </article>
-            </div>
-            <div className="about-signoff">
-              <span className="signoff-mark">✳</span>
-              <span><strong>Explore. Experience. Remember.</strong><small>That’s the Frenzy way.</small></span>
-            </div>
-            <a className="text-link about-link" href="/safaris">Explore our safari packages <ArrowIcon /></a>
-          </div>
-          <div className="about-visual">
-            <div className="about-image-wrap">
-              <img src={`${media}/2025/12/girraffe.jpg`} alt="A giraffe standing tall in Kenya's open savannah" loading="lazy" />
-              <div className="about-image-note"><span>01</span> Explore Kenya with us</div>
-            </div>
-            <div className="about-image-secondary">
-              <img src={`${media}/2025/12/masaai-mara.jpg`} alt="Wildlife and open plains in the Maasai Mara" loading="lazy" />
-            </div>
-            <div className="about-stat-card">
-              <strong>2.5K+</strong>
-              <span>Successful tours</span>
-            </div>
-          </div>
-        </section>
+        <AboutSection />
 
         <section className="closing-cta" id="contact">
           <div className="closing-image" />
@@ -873,8 +1345,109 @@ function HomePage() {
         </section>
       </main>
 
+      <ReviewHighlights />
       <Footer backHref="#home" />
 
+      <a className="whatsapp-float" href={whatsapp} target="_blank" rel="noreferrer" aria-label="Chat with Frenzy Adventures on WhatsApp">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M20.2 11.7a8.2 8.2 0 0 1-12.1 7.2L3 20l1.2-4.9a8.2 8.2 0 1 1 16-3.4Z" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" />
+          <path d="M8.2 7.8c.2-.4.4-.4.7-.4h.4c.2 0 .4.1.5.4l.7 1.6c.1.3.1.5-.1.7l-.5.6c-.2.2-.2.4 0 .7.5.9 1.3 1.7 2.2 2.2.3.2.5.2.7 0l.6-.7c.2-.2.4-.3.7-.2l1.5.7c.3.1.4.3.4.5 0 .3-.2 1.2-.8 1.6-.6.5-1.3.7-2 .5-1.2-.3-2.7-1-4-2.3-1.1-1.1-2-2.5-2.3-3.5-.3-.8 0-1.6.4-2.1Z" fill="currentColor" />
+        </svg>
+      </a>
+    </>
+  )
+}
+
+function AboutPage() {
+  const [menuOpen, setMenuOpen] = useState(false)
+
+  useEffect(() => {
+    document.title = 'About Us | Frenzy Adventures'
+  }, [])
+
+  return (
+    <>
+      <AnnouncementBar />
+      <header className="site-header">
+        <div className="header-inner">
+          <Brand homeHref="/" />
+          <button
+            className="menu-toggle"
+            type="button"
+            aria-expanded={menuOpen}
+            aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            onClick={() => setMenuOpen(!menuOpen)}
+          >
+            <span />
+            <span />
+          </button>
+          <nav className={menuOpen ? 'main-nav nav-open' : 'main-nav'} aria-label="Main navigation">
+            <SafariNavigationMenu menuOpen={menuOpen} onNavigate={() => setMenuOpen(false)} />
+            <a href="/#destinations" onClick={() => setMenuOpen(false)}>Parks</a>
+            <a href="/about" aria-current="page" onClick={() => setMenuOpen(false)}>About Us</a>
+            <a href="/#contact" onClick={() => setMenuOpen(false)}>Contact</a>
+            <a href="/gallery" onClick={() => setMenuOpen(false)}>Gallery</a>
+            <LanguageSelector />
+            <InquiryButton onOpen={() => setMenuOpen(false)} />
+          </nav>
+        </div>
+      </header>
+
+      <main>
+        <section className="catalog-hero about-page-hero">
+          <div className="page-width">
+            <nav className="breadcrumbs" aria-label="Breadcrumb">
+              <a href="/">Home</a><span>/</span><span aria-current="page">About Us</span>
+            </nav>
+            <p className="eyebrow"><span className="eyebrow-line" /> Meet your Kenya safari team</p>
+            <h1>About Us</h1>
+            <p className="catalog-hero-copy">Frenzy Adventures Limited is a fully registered company under Kenyan law. We have highly skilled professionals for efficient service delivery. We offer a wide range of travel, hotel accommodation, sightseeing, budget packages, safaris &amp; excursions to the travel market in east Africa. We are represented on safari Bookings</p>
+          </div>
+        </section>
+
+        <AboutSection />
+
+        <section className="about-page-details">
+          <div className="page-width">
+            <div className="about-page-details-heading">
+              <h2>Why Us</h2>
+            </div>
+            <div className="about-page-details-grid">
+              <article className="about-page-detail">
+                <h3>Convenience</h3>
+                <p>Frenzy Adventures can arrange transfers, accommodation, safaris, and excursions, helping save the cost, time, and hassle of coordinating with different service providers.</p>
+              </article>
+              <article className="about-page-detail">
+                <h3>Customer Oriented</h3>
+                <p>If an unexpected problem arises during your stay, we will go the extra mile to help resolve it.</p>
+              </article>
+              <article className="about-page-detail">
+                <h3>Personalized Service</h3>
+                <p>We stay in close contact with guests, especially during arrival, their stay, and departure. After booking, a multilingual contact person is available through our 24-hour support line.</p>
+              </article>
+              <article className="about-page-detail">
+                <h3>Value For Money</h3>
+                <p>Our products are competitively priced to provide value for money.</p>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <section className="closing-cta">
+          <div className="closing-image" />
+          <div className="closing-overlay" />
+          <div className="closing-content">
+            <p className="eyebrow"><span className="eyebrow-line" /> Your story starts here</p>
+            <h2>So, where will<br />the wild take <em>you?</em></h2>
+            <p>Tell us what you have in mind, and our team will help shape your next journey.</p>
+            <a className="button button-gold" href={whatsapp} target="_blank" rel="noreferrer">Let’s plan something wild <ArrowIcon /></a>
+            <a className="closing-email" href="mailto:bookings@frenzyadventures.com">bookings@frenzyadventures.com</a>
+          </div>
+        </section>
+      </main>
+
+      <ReviewHighlights />
+      <Footer backHref="/" backLabel="Back to home ↑" />
       <a className="whatsapp-float" href={whatsapp} target="_blank" rel="noreferrer" aria-label="Chat with Frenzy Adventures on WhatsApp">
         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <path d="M20.2 11.7a8.2 8.2 0 0 1-12.1 7.2L3 20l1.2-4.9a8.2 8.2 0 1 1 16-3.4Z" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" />
@@ -926,20 +1499,17 @@ function GalleryPage() {
 
   return (
     <>
-      <div className="announcement">
-        <span className="announcement-dot" />
-        <span>Locally rooted. Wildly unforgettable.</span>
-        <a href="/#about">Meet your Kenya safari team <ArrowIcon /></a>
-      </div>
+      <AnnouncementBar />
       <header className="site-header">
         <div className="header-inner">
           <Brand homeHref="/" />
           <nav className="main-nav" aria-label="Main navigation">
-            <a href="/safaris">Safari packages</a>
+            <a href="/safaris">Safari Experiences</a>
+            <a href="/#destinations">Parks</a>
+            <a href="/about">About Us</a>
             <a href="/gallery" aria-current="page">Gallery</a>
-            <a href="/#destinations">Destinations</a>
-            <a href="/#about">Our story</a>
-            <a className="nav-cta" href={whatsapp} target="_blank" rel="noreferrer">Plan your safari <ArrowIcon /></a>
+            <LanguageSelector />
+            <InquiryButton />
           </nav>
         </div>
       </header>
@@ -1032,6 +1602,7 @@ function GalleryPage() {
         </div>
       )}
 
+      <ReviewHighlights />
       <Footer backHref="/" />
     </>
   )
@@ -1044,6 +1615,7 @@ function SafarisPage() {
     getSafariFilterFromQuery('category', safariCategories) ?? 'All styles'
   ))
   const [destination, setDestination] = useState('Any destination')
+  const [duration, setDuration] = useState('')
   const [trips, setTrips] = useState<Trip[]>([])
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
@@ -1080,11 +1652,16 @@ function SafarisPage() {
     const timeout = window.setTimeout(() => {
       setLoading(true)
       setApiError('')
+      const durationFilter = safariDurationOptions.find((option) => option.value === duration)
 
       getSafaris({
         ...(query.trim() ? { q: query.trim() } : {}),
         ...(category === 'All styles' ? {} : { category }),
         ...(destination === 'Any destination' ? {} : { destination }),
+        ...(durationFilter ? {
+          durationMin: durationFilter.min,
+          ...(durationFilter.max ? { durationMax: durationFilter.max } : {}),
+        } : {}),
         page,
         limit: 24,
       }, controller.signal)
@@ -1109,22 +1686,19 @@ function SafarisPage() {
       window.clearTimeout(timeout)
       controller.abort()
     }
-  }, [category, destination, page, query, retryCount])
+  }, [category, destination, duration, page, query, retryCount])
 
   function clearFilters() {
     setQuery('')
     setCategory('All styles')
     setDestination('Any destination')
+    setDuration('')
     setPage(1)
   }
 
   return (
     <>
-      <div className="announcement">
-        <span className="announcement-dot" />
-        <span>Locally rooted. Wildly unforgettable.</span>
-        <a href="/#about">Meet your Kenya safari team <ArrowIcon /></a>
-      </div>
+      <AnnouncementBar />
       <header className="site-header">
         <div className="header-inner">
           <Brand homeHref="/" />
@@ -1140,13 +1714,12 @@ function SafarisPage() {
           </button>
           <nav className={menuOpen ? 'main-nav nav-open' : 'main-nav'} aria-label="Main navigation">
             <SafariNavigationMenu menuOpen={menuOpen} onNavigate={() => setMenuOpen(false)} />
-            <a href="/#destinations" onClick={() => setMenuOpen(false)}>Destinations</a>
-            <a href="/gallery" onClick={() => setMenuOpen(false)}>Gallery</a>
-            <a href="/#about" onClick={() => setMenuOpen(false)}>Our story</a>
+            <a href="/#destinations" onClick={() => setMenuOpen(false)}>Parks</a>
+            <a href="/about" onClick={() => setMenuOpen(false)}>About Us</a>
             <a href="/#contact" onClick={() => setMenuOpen(false)}>Contact</a>
-            <a className="nav-cta" href={whatsapp} target="_blank" rel="noreferrer">
-              Plan your safari <ArrowIcon />
-            </a>
+            <a href="/gallery" onClick={() => setMenuOpen(false)}>Gallery</a>
+            <LanguageSelector />
+            <InquiryButton onOpen={() => setMenuOpen(false)} />
           </nav>
         </div>
       </header>
@@ -1179,6 +1752,7 @@ function SafarisPage() {
                 type="search"
                 placeholder="Search trips or places"
                 aria-label="Search trips or places"
+                maxLength={100}
                 value={query}
                 onChange={(event) => {
                   setPage(1)
@@ -1187,9 +1761,9 @@ function SafarisPage() {
               />
             </label>
             <label className="catalog-select">
-              <span>Travel style</span>
+              <span>Experience</span>
               <select
-                aria-label="Filter by travel style"
+                aria-label="Filter by experience"
                 value={category}
                 onChange={(event) => {
                   setPage(1)
@@ -1214,7 +1788,23 @@ function SafarisPage() {
                 {availableDestinations.map((place) => <option key={place}>{place}</option>)}
               </select>
             </label>
-            {(query || category !== 'All styles' || destination !== 'Any destination') && (
+            <label className="catalog-select">
+              <span>Safari duration</span>
+              <select
+                aria-label="Filter by safari duration"
+                value={duration}
+                onChange={(event) => {
+                  setPage(1)
+                  setDuration(event.target.value)
+                }}
+              >
+                <option value="">Any duration</option>
+                {safariDurationOptions.map((option) => (
+                  <option key={option.value} value={option.value}>{option.label}</option>
+                ))}
+              </select>
+            </label>
+            {(query || category !== 'All styles' || destination !== 'Any destination' || duration) && (
               <button className="catalog-reset" type="button" onClick={clearFilters}>Clear filters</button>
             )}
           </div>
@@ -1290,6 +1880,7 @@ function SafarisPage() {
         </section>
       </main>
 
+      <ReviewHighlights />
       <Footer backHref="#catalog-title" />
       <a className="whatsapp-float" href={whatsapp} target="_blank" rel="noreferrer" aria-label="Chat with Frenzy Adventures on WhatsApp">
         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -1303,7 +1894,7 @@ function SafarisPage() {
 
 function SafariBookingForm({ safari }: { safari: SafariDetail }) {
   const [submitting, setSubmitting] = useState(false)
-  const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
+  const [feedback, setFeedback] = useState<{ type: 'success' | 'warning' | 'error'; message: string } | null>(null)
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -1328,7 +1919,7 @@ function SafariBookingForm({ safari }: { safari: SafariDetail }) {
     setFeedback(null)
 
     try {
-      await submitSafariInquiry({
+      const response = await submitSafariInquiry({
         name,
         email,
         phone,
@@ -1337,7 +1928,9 @@ function SafariBookingForm({ safari }: { safari: SafariDetail }) {
         consentToContact: true,
       })
       form.reset()
-      setFeedback({ type: 'success', message: 'Thanks for your enquiry. Your request has been received.' })
+      setFeedback(response.data.notificationSent
+        ? { type: 'success', message: 'Thanks for your enquiry. Your request has been received and emailed to our team.' }
+        : { type: 'warning', message: 'Your enquiry has been saved, but the notification email could not be sent. Please contact us directly if you need a quick response.' })
     } catch (error: unknown) {
       setFeedback({ type: 'error', message: getErrorMessage(error) })
     } finally {
@@ -1453,11 +2046,7 @@ function SafariDetailPage({ slug }: { slug: string }) {
 
   return (
     <>
-      <div className="announcement">
-        <span className="announcement-dot" />
-        <span>Locally rooted. Wildly unforgettable.</span>
-        <a href="/#about">Meet your Kenya safari team <ArrowIcon /></a>
-      </div>
+      <AnnouncementBar />
       <header className="site-header">
         <div className="header-inner">
           <Brand homeHref="/" />
@@ -1472,14 +2061,13 @@ function SafariDetailPage({ slug }: { slug: string }) {
             <span />
           </button>
           <nav className={menuOpen ? 'main-nav nav-open' : 'main-nav'} aria-label="Main navigation">
-            <a href="/safaris" onClick={() => setMenuOpen(false)}>Safari packages</a>
-            <a href="/gallery" onClick={() => setMenuOpen(false)}>Gallery</a>
-            <a href="/#destinations" onClick={() => setMenuOpen(false)}>Destinations</a>
-            <a href="/#about" onClick={() => setMenuOpen(false)}>Our story</a>
+            <a href="/safaris" onClick={() => setMenuOpen(false)}>Safari Experiences</a>
+            <a href="/#destinations" onClick={() => setMenuOpen(false)}>Parks</a>
+            <a href="/about" onClick={() => setMenuOpen(false)}>About Us</a>
             <a href="/#contact" onClick={() => setMenuOpen(false)}>Contact</a>
-            <a className="nav-cta" href={whatsapp} target="_blank" rel="noreferrer" onClick={() => setMenuOpen(false)}>
-              Plan your safari <ArrowIcon />
-            </a>
+            <a href="/gallery" onClick={() => setMenuOpen(false)}>Gallery</a>
+            <LanguageSelector />
+            <InquiryButton onOpen={() => setMenuOpen(false)} />
           </nav>
         </div>
       </header>
@@ -1636,6 +2224,7 @@ function SafariDetailPage({ slug }: { slug: string }) {
         ) : null}
       </main>
 
+      <ReviewHighlights />
       <Footer backHref="/safaris" backLabel="Back to safari packages ↑" />
       <a className="whatsapp-float" href={whatsapp} target="_blank" rel="noreferrer" aria-label="Chat with Frenzy Adventures on WhatsApp">
         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -1649,6 +2238,7 @@ function SafariDetailPage({ slug }: { slug: string }) {
 
 function App() {
   const pathname = window.location.pathname.replace(/\/+$/, '') || '/'
+  if (pathname === '/about') return <AboutPage />
   if (pathname === '/safaris') return <SafarisPage />
   if (pathname === '/gallery') return <GalleryPage />
   if (pathname.startsWith('/safaris/')) return <SafariDetailPage slug={pathname.slice('/safaris/'.length)} />

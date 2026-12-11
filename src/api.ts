@@ -49,9 +49,11 @@ type ApiErrorResponse = {
 
 export type SafariInquiryInput = {
   name: string
-  email: string
-  phone: string
-  safariSlug: string
+  email?: string
+  phone?: string
+  safariSlug?: string
+  adults?: number
+  children?: number
   message: string
   consentToContact: true
 }
@@ -70,14 +72,14 @@ export type SafariFilters = {
   q?: string
   category?: SafariCategory
   destination?: string
+  durationMin?: number
+  durationMax?: number
   featured?: boolean
   page?: number
   limit?: number
 }
 
-const apiBaseUrl =
-  import.meta.env.VITE_API_BASE_URL?.replace(/\/+$/, '') ??
-  'https://frenzy-backend-21wj.onrender.com'
+const apiBaseUrl = import.meta.env.VITE_API_BASE_URL?.replace(/\/+$/, '') ?? ''
 
 async function requestJson<T>(path: string, signal?: AbortSignal, init?: RequestInit): Promise<T> {
   const response = await fetch(`${apiBaseUrl}${path}`, { ...init, signal })
@@ -102,6 +104,8 @@ export async function getSafaris(filters: SafariFilters = {}, signal?: AbortSign
   if (filters.q) params.set('q', filters.q)
   if (filters.category) params.set('category', filters.category)
   if (filters.destination) params.set('destination', filters.destination)
+  if (filters.durationMin !== undefined) params.set('durationMin', String(filters.durationMin))
+  if (filters.durationMax !== undefined) params.set('durationMax', String(filters.durationMax))
   if (filters.featured !== undefined) params.set('featured', String(filters.featured))
   if (filters.page) params.set('page', String(filters.page))
   if (filters.limit) params.set('limit', String(filters.limit))
@@ -122,7 +126,7 @@ export async function getSafari(slug: string, signal?: AbortSignal) {
 }
 
 export async function submitSafariInquiry(inquiry: SafariInquiryInput) {
-  return requestJson<{ data: { id: string; status: string } }>('/api/inquiries', undefined, {
+  return requestJson<{ data: { id: string; status: string; notificationSent: boolean } }>('/api/inquiries', undefined, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(inquiry),
